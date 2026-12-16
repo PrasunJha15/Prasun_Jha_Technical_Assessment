@@ -11,14 +11,9 @@ import {
 } from './api';
 import { AuthView } from './components/AuthView';
 import { StatsStrip } from './components/StatsStrip';
+import { StatusSelect } from './components/StatusSelect';
 import { TaskDrawer } from './components/TaskDrawer';
 import type { DashboardStats, Task, TaskPayload, TaskPriority, TaskStatus, User } from './types';
-
-const STATUS_BADGE: Record<TaskStatus, string> = {
-  Pending: 'bg-amber-50 text-amber-800 border-amber-200', // unslop-ignore: semantic amber badge for Pending task status
-  'In Progress': 'bg-blue-50 text-blue-800 border-blue-200',
-  Completed: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-};
 
 const PRIORITY_BADGE: Record<TaskPriority, string> = {
   High: 'bg-red-50 text-red-700 border-red-200',
@@ -301,17 +296,12 @@ export default function App() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                    <select
-                      aria-label={`Status for ${task.title}`}
+                    <StatusSelect
+                      label={`Status for ${task.title}`}
                       disabled={updatingId === task.id}
                       value={task.status}
-                      onChange={(e) => handleStatusChange(task.id, e.target.value as TaskStatus)}
-                      className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer focus:outline-none ${STATUS_BADGE[task.status]}`}
-                    >
-                      <option value="Pending">Pending</option>
-                      <option value="In Progress">In Progress</option>
-                      <option value="Completed">Completed</option>
-                    </select>
+                      onChange={(nextStatus) => handleStatusChange(task.id, nextStatus)}
+                    />
 
                     {isAdmin && (
                       <>

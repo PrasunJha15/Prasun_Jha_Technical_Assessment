@@ -116,6 +116,16 @@ function mapTaskRow(row: Record<string, unknown>): TaskRecord {
   };
 }
 
+const PG_TASK_SELECT_SQL = TASK_SELECT_SQL
+  .replace('due_date AS dueDate', 'due_date AS "dueDate"')
+  .replace('assigned_to AS assignedTo', 'assigned_to AS "assignedTo"')
+  .replace('assignee.name AS assigneeName', 'assignee.name AS "assigneeName"')
+  .replace('assignee.email AS assigneeEmail', 'assignee.email AS "assigneeEmail"')
+  .replace('created_by AS createdBy', 'created_by AS "createdBy"')
+  .replace('creator.name AS creatorName', 'creator.name AS "creatorName"')
+  .replace('created_at AS createdAt', 'created_at AS "createdAt"')
+  .replace('updated_at AS updatedAt', 'updated_at AS "updatedAt"');
+
 export class SqliteDataStore implements DataStore {
   private db: InstanceType<typeof DatabaseSync>;
 
@@ -383,31 +393,12 @@ export class PostgresDataStore implements DataStore {
     }
 
     const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-    const pgSelect = TASK_SELECT_SQL
-      .replace('due_date AS dueDate', 'due_date AS "dueDate"')
-      .replace('assigned_to AS assignedTo', 'assigned_to AS "assignedTo"')
-      .replace('assignee.name AS assigneeName', 'assignee.name AS "assigneeName"')
-      .replace('assignee.email AS assigneeEmail', 'assignee.email AS "assigneeEmail"')
-      .replace('created_by AS createdBy', 'created_by AS "createdBy"')
-      .replace('creator.name AS creatorName', 'creator.name AS "creatorName"')
-      .replace('created_at AS createdAt', 'created_at AS "createdAt"')
-      .replace('updated_at AS updatedAt', 'updated_at AS "updatedAt"');
-
-    const { rows } = await this.pool.query(`${pgSelect} ${whereSql} ORDER BY t.updated_at DESC, t.task_id DESC`, params);
+    const { rows } = await this.pool.query(`${PG_TASK_SELECT_SQL} ${whereSql} ORDER BY t.updated_at DESC, t.task_id DESC`, params);
     return rows.map(mapTaskRow);
   }
 
   async findTaskById(id: number): Promise<TaskRecord | null> {
-    const pgSelect = TASK_SELECT_SQL
-      .replace('due_date AS dueDate', 'due_date AS "dueDate"')
-      .replace('assigned_to AS assignedTo', 'assigned_to AS "assignedTo"')
-      .replace('assignee.name AS assigneeName', 'assignee.name AS "assigneeName"')
-      .replace('assignee.email AS assigneeEmail', 'assignee.email AS "assigneeEmail"')
-      .replace('created_by AS createdBy', 'created_by AS "createdBy"')
-      .replace('creator.name AS creatorName', 'creator.name AS "creatorName"')
-      .replace('created_at AS createdAt', 'created_at AS "createdAt"')
-      .replace('updated_at AS updatedAt', 'updated_at AS "updatedAt"');
-    const { rows } = await this.pool.query(`${pgSelect} WHERE t.task_id = $1`, [id]);
+    const { rows } = await this.pool.query(`${PG_TASK_SELECT_SQL} WHERE t.task_id = $1`, [id]);
     return rows[0] ? mapTaskRow(rows[0]) : null;
   }
 
