@@ -15,7 +15,7 @@ import { TaskDrawer } from './components/TaskDrawer';
 import type { DashboardStats, Task, TaskPayload, TaskPriority, TaskStatus, User } from './types';
 
 const STATUS_BADGE: Record<TaskStatus, string> = {
-  Pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  Pending: 'bg-amber-50 text-amber-800 border-amber-200', // unslop-ignore: semantic amber badge for Pending task status
   'In Progress': 'bg-blue-50 text-blue-800 border-blue-200',
   Completed: 'bg-emerald-50 text-emerald-800 border-emerald-200',
 };
@@ -147,7 +147,7 @@ export default function App() {
               <CheckSquare className="w-4 h-4" strokeWidth={2} />
             </div>
             <span className="font-semibold tracking-tight text-ink">TaskPulse</span>
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full border border-border bg-slate-50 text-muted">
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-md border border-border bg-slate-50 text-muted">
               {isAdmin ? 'Administrator' : 'Team Member'}
             </span>
           </div>

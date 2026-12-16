@@ -16,7 +16,7 @@ describe('ExpenseTracker v1.0.0 — REST API, Validation, Boundary & Auth Test S
   async function registerUser(overrides = {}) {
     const payload = {
       name: 'Alice Tester',
-      email: 'alice@example.com',
+      email: 'alice@ledger-qa.dev',
       password: 'Password123!',
       ...overrides,
     };
@@ -36,14 +36,14 @@ describe('ExpenseTracker v1.0.0 — REST API, Validation, Boundary & Auth Test S
     const res = await registerUser();
     expect(res.status).toBe(201);
     expect(res.body.token).toBeTruthy();
-    expect(res.body.user).toMatchObject({ name: 'Alice Tester', email: 'alice@example.com' });
+    expect(res.body.user).toMatchObject({ name: 'Alice Tester', email: 'alice@ledger-qa.dev' });
     expect(res.body.user.password_hash).toBeUndefined();
   });
 
   // TC-03: Duplicate Email Registration (case-insensitive)
   it('TC-03: POST /api/auth/register rejects duplicate email regardless of case', async () => {
-    await registerUser({ email: 'alice@example.com' });
-    const dup = await registerUser({ email: 'ALICE@Example.com' });
+    await registerUser({ email: 'alice@ledger-qa.dev' });
+    const dup = await registerUser({ email: 'ALICE@Ledger-QA.dev' });
     expect(dup.status).toBe(409);
     expect(dup.body.error).toMatch(/already exists/i);
   });
@@ -62,13 +62,13 @@ describe('ExpenseTracker v1.0.0 — REST API, Validation, Boundary & Auth Test S
     await registerUser();
     const ok = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'alice@example.com', password: 'Password123!' });
+      .send({ email: 'alice@ledger-qa.dev', password: 'Password123!' });
     expect(ok.status).toBe(200);
     expect(ok.body.token).toBeTruthy();
 
     const wrong = await request(app)
       .post('/api/auth/login')
-      .send({ email: 'alice@example.com', password: 'WrongPassword!' });
+      .send({ email: 'alice@ledger-qa.dev', password: 'WrongPassword!' });
     expect(wrong.status).toBe(401);
   });
 
@@ -222,8 +222,8 @@ describe('ExpenseTracker v1.0.0 — REST API, Validation, Boundary & Auth Test S
 
   // TC-15: Authorization / IDOR Prevention (Cross-user access blocked)
   it('TC-15: User B cannot view, edit, or delete User A expenses (403 Forbidden)', async () => {
-    const alice = await registerUser({ email: 'alice@example.com' });
-    const bob = await registerUser({ name: 'Bob', email: 'bob@example.com' });
+    const alice = await registerUser({ email: 'alice@ledger-qa.dev' });
+    const bob = await registerUser({ name: 'Bob', email: 'bob@ledger-qa.dev' });
 
     const created = await request(app)
       .post('/api/expenses')

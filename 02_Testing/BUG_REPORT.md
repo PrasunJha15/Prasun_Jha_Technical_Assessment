@@ -1,42 +1,25 @@
-# Bug & Observation Report — ExpenseTracker v1.0.0
+# Bug and observation report for ExpenseTracker v1.0.0
 
-**Tested Version:** `ExpenseTracker v1.0.0`  
-**Environment:** Windows 11, Node.js `v26.15.0`, Vitest `v2.1.9`, Supertest `v7.0.0`, Playwright Core (Headless Chrome)
+These findings come from running the test suite against `ExpenseTracker v1.0.0` on Windows 11, Node.js `v26.15.0`, Vitest `v2.1.9`, Supertest `v7.0.0`, and `playwright-core` (headless Chrome). No fabricated failures are included.
 
-> No fabricated failures are included. Below are the genuine findings and unavailable features observed while testing `v1.0.0`.
+## Summary table
 
----
-
-## Findings & Observations
-
-| Bug / Issue ID | Title | Severity | Priority | Status |
+| Issue ID | Title | Severity | Priority | Status |
 |---|---|---|---|---|
-| **BUG-01** | Password Reset & CSV Export features unavailable in `v1.0.0` | Low | P3 | Open (Deferred / Out of Scope in v1.0.0) |
-| **BUG-02** | `GET /api/expenses` does not enforce `startDate <= endDate` validation | Low | P3 | Open (Enhancement) |
-| **BUG-03** | Client login/register submits over unencrypted HTTP in local mode (no TLS/rate-limiter) | Medium | P2 | Open (Deployment hardening item) |
+| BUG-01 | Password reset and CSV export unavailable in `v1.0.0` | Low | P3 | Open (out of scope in `v1.0.0`) |
+| BUG-02 | `GET /api/expenses` allows `startDate > endDate` silently | Low | P3 | Open (enhancement) |
+| BUG-03 | No rate limiting on `/api/auth/login` in standalone server | Medium | P2 | Open (hardening item) |
 
----
+## Issue details
 
-### BUG-01 — Unavailable Functionality: Password Reset & CSV Export
-- **Severity:** Low | **Priority:** P3 | **Component:** Auth & Reporting
-- **Description:** Neither `/api/auth/forgot-password` nor expense CSV export is implemented in `ExpenseTracker v1.0.0`.
-- **Expected:** Users who forget passwords can trigger a reset flow; users can export filtered expenses to CSV.
-- **Actual:** `404` / no UI controls present for these workflows.
-- **Recommendation:** Documented as unavailable in `v1.0.0`; schedule for `v1.1.0`.
+### BUG-01: Password reset and CSV export unavailable in v1.0.0
 
-### BUG-02 — Inverted Date Range (`startDate > endDate`) Returns Empty Set Silently
-- **Severity:** Low | **Priority:** P3 | **Component:** `GET /api/expenses`
-- **Steps to Reproduce:**
-  1. Authenticate as a valid user with existing expenses.
-  2. Call `GET /api/expenses?startDate=2026-12-31&endDate=2026-12-01`.
-- **Expected:** Either `400 Bad Request` (`startDate must be <= endDate`) or clear UI validation warning.
-- **Actual:** Server returns `200 OK` with `{"expenses": [], "total": 0, "count": 0}` because `expense_date >= '2026-12-31' AND expense_date <= '2026-12-01'` matches zero rows.
-- **Recommendation:** Add server-side validation rejecting `startDate > endDate` with `400 Bad Request` and show inline hint in the filter form.
+Rated Low severity and P3 priority in Auth and Reporting. Neither `/api/auth/forgot-password` nor CSV export exists in `ExpenseTracker v1.0.0`, so requests to those paths return `404` and no UI controls appear. Schedule both workflows for `v1.1.0`.
 
-### BUG-03 — No Rate Limiting on `/api/auth/login` in Standalone App
-- **Severity:** Medium | **Priority:** P2 | **Component:** Authentication API (`app/server.js`)
-- **Steps to Reproduce:**
-  1. Send >20 consecutive `POST /api/auth/login` requests with wrong passwords.
-- **Expected:** `429 Too Many Requests` after threshold (e.g., 10 attempts / 15 min) to mitigate brute-force guessing.
-- **Actual:** All attempts return `401 Unauthorized` without throttling.
-- **Recommendation:** Add `express-rate-limit` on `/api/auth/*` before production deployment.
+### BUG-02: Inverted date range returns an empty list silently
+
+Rated Low severity and P3 priority in `GET /api/expenses`. When an authenticated user calls `GET /api/expenses?startDate=2026-12-31&endDate=2026-12-01`, the SQL predicate `expense_date >= '2026-12-31' AND expense_date <= '2026-12-01'` matches zero rows and returns `200 OK` with `{"expenses":[],"total":0,"count":0}` instead of warning the caller. Rejecting `startDate > endDate` with `400 Bad Request` and showing an inline UI hint fixes the ambiguity.
+
+### BUG-03: No rate limiting on login attempts
+
+Rated Medium severity and P2 priority in `app/server.js`. Sending more than 20 consecutive `POST /api/auth/login` requests with bad passwords returns `401 Unauthorized` on every attempt without throttling. Add `express-rate-limit` on `/api/auth/*` (for example, 10 attempts per 15 minutes) before public deployment.

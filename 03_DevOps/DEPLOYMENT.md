@@ -1,37 +1,29 @@
-# Deployment, Secrets & Rollback Guide
+# Deployment, secrets, and rollback guide
 
-## 1. Architecture & Container Topology
-- **`db` (`mongo:7.0.15`):** Persistent MongoDB with named volume `mongo_data` and native `mongosh` readiness healthcheck.
-- **`backend` (`node:22.14.0-alpine`):** Multi-stage build running as non-root `node` user. Exposes `/health` (liveness) and `/ready` (MongoDB connection readiness).
-- **`frontend` (`nginxinc/nginx-unprivileged:1.27.4-alpine`):** Multi-stage Vite build served by unprivileged Nginx on port `8080`, proxying `/api/*` and `/health` to `backend:5000`.
+## Architecture and container topology
 
-## 2. Environment Variables & Secrets Management
-- **Local Development:** Copy `.env.example` to `.env` (`.env` is gitignored). `compose.yaml` uses `${VAR:-fallback}` syntax so no plaintext secrets are hardcoded in Compose files.
-- **CI/CD Secrets (GitHub Repository Settings → Secrets and Variables → Actions):**
-  - `GITHUB_TOKEN` (automatic): pushes signed images to `ghcr.io`.
-  - `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY`: SSH deployment target credentials.
-  - Production `.env` lives only on the target host (`/opt/mern-devops/.env`, `chmod 600`) or injected via cloud secret manager (AWS Secrets Manager / Vault).
+The stack runs three services defined in [`compose.yaml`](./compose.yaml):
 
-## 3. CI/CD Pipeline Behavior (`.github/workflows/ci-cd.yml`)
-1. **Pull Requests to `main`:** Runs backend lint & Vitest API tests, frontend unit tests & Vite build, and validates Docker image builds (without pushing).
-2. **Merge / Push to `main`:**
-   - Runs all tests and builds.
-   - Builds and pushes immutable tags `:${GITHUB_SHA}` and `:latest` to `ghcr.io` using Buildx GHA layer cache.
-   - Runs Trivy vulnerability scan (`CRITICAL` severity gate).
-   - SSHes to the deployment host and runs `scripts/deploy.sh`.
+1. `db` (`mongo:7.0.15`) persists data in the named volume `mongo_data` and exposes a `mongosh` ping healthcheck.
+2. `backend` (`node:22-alpine`) builds in four stages, strips `npm` and `corepack` from the runtime image, patches Alpine libraries with `apk upgrade --no-cache`, runs as non-root `USER node`, and exposes `/health` (liveness) and `/ready` (MongoDB connection readiness).
+3. `frontend` (`nginxinc/nginx-unprivileged:1.27-alpine`) builds the Vite bundle and serves it as `USER nginx` on port `8080`, proxying `/api/*` and `/health` to `backend:5000`.
 
-## 4. Rollback Strategy
-- **Automatic Rollback:** `scripts/deploy.sh` saves the last verified commit SHA in `.last_healthy_tag`. After pulling and starting the new `${GITHUB_SHA}` containers, it polls `/health` for up to 60 seconds. If unhealthy, it automatically invokes `scripts/rollback.sh` to restore the previous known-good SHA image tag.
-- **Manual Rollback:**
-  ```bash
-  ./scripts/rollback.sh <previous_healthy_git_sha>
-  ```
-- **Database Safety:** MongoDB data resides in named volume `mongo_data`, untouched by image rollbacks or `docker compose up -d`. Never run `docker compose down -v` in production.
+## Environment variables and secrets management
 
-## 5. Execution Status in Local Environment
-- **Executed & Verified Locally:**
-  - Backend syntax checks (`npm run lint`) and automated Vitest + Supertest suite (`npm test`).
-  - Frontend Vitest unit tests (`npm test`) and Vite production bundle (`npm run build`).
-  - Docker Compose configuration syntax check (when Docker CLI is available).
-- **Not Executed Locally (Documented per Assessment Instructions):**
-  - Live `docker compose up --build` and GitHub Actions remote SSH deployment could not run in this local environment because the Docker Desktop Linux engine daemon was not running (`//./pipe/dockerDesktopLinuxEngine` unavailable) and no remote cloud SSH host is provisioned.
+Copy `.env.example` to `.env` for local runs (`.env` is gitignored). `compose.yaml` uses `${VAR:-fallback}` substitution so no secrets live in version control.
+
+For GitHub Actions, `GITHUB_TOKEN` is automatic for pushing signed images to `ghcr.io`. Remote SSH deployment uses `DEPLOY_HOST`, `DEPLOY_USER`, and `DEPLOY_SSH_KEY` repository secrets paired with a repository variable `DEPLOY_ENABLED=true`. Production `.env` files remain only on the target host (`/opt/mern-devops/.env`, mode `600`).
+
+## CI/CD pipeline behavior
+
+On pull requests to `main`, `.github/workflows/ci-cd.yml` runs backend lint and Vitest API tests (`test-backend`), frontend unit tests and Vite build (`test-and-build-frontend`), and validates Docker image builds without pushing.
+
+On push to `main`, `build-and-push` pushes immutable `:${GITHUB_SHA}` and `:latest` images to `ghcr.io` using lowercase owner names, scans the backend image with `aquasecurity/trivy-action@v0.36.0` (blocking on `CRITICAL` vulnerabilities), and triggers `deploy` via SSH when `vars.DEPLOY_ENABLED == 'true'`.
+
+## Rollback strategy
+
+`scripts/deploy.sh` saves the last healthy commit SHA in `.last_healthy_tag`. After pulling and starting the new `${GITHUB_SHA}` images, it polls `/health` through the Nginx proxy up to 12 times at 5-second intervals. If `/health` never reports `"status":"ok"`, it calls `scripts/rollback.sh` to restore the previous known-good SHA tag. Operators can also trigger a manual rollback with `./scripts/rollback.sh <previous_healthy_git_sha>`. MongoDB data stays safe in the named volume `mongo_data` across container updates and rollbacks; never run `docker compose down -v` in production.
+
+## Execution status
+
+Backend lint (`npm run lint`), backend Vitest specs (`npm test`, 3/3 passed), frontend Vitest specs (`npm test`, 2/2 passed), frontend production bundle (`npm run build`), `docker compose -f compose.yaml config --quiet`, and the full GitHub Actions CI run (`test-backend`, `test-and-build-frontend`, and `build-and-push` with Trivy scan) passed. Local `docker compose up --build` and remote SSH deployment did not run because the local Docker Desktop engine pipe (`//./pipe/dockerDesktopLinuxEngine`) was unavailable and no remote SSH host is provisioned.

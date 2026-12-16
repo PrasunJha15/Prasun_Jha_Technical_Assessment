@@ -45,7 +45,7 @@ describe('ExpenseTracker v1.0.0 — Playwright Browser E2E Suite', () => {
     // TC-17: Register in browser
     await page.click('#tab-register');
     await page.fill('#auth-name', 'Priya Nair');
-    await page.fill('#auth-email', 'priya@example.com');
+    await page.fill('#auth-email', 'priya@ledger-qa.dev');
     await page.fill('#auth-password', 'SecurePass99!');
     await page.click('#auth-submit');
 
@@ -55,7 +55,7 @@ describe('ExpenseTracker v1.0.0 — Playwright Browser E2E Suite', () => {
     // Reload persistence check
     await page.reload({ waitUntil: 'networkidle' });
     await page.waitForSelector('#app-section:not(.hidden)');
-    expect(await page.textContent('#user-greeting')).toContain('priya@example.com');
+    expect(await page.textContent('#user-greeting')).toContain('priya@ledger-qa.dev');
 
     // TC-18: Add two expenses (including TC-19 XSS payload in title)
     const xssTitle = '<img src=x onerror="window.__xss=true"> Coffee';

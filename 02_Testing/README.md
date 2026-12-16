@@ -1,22 +1,25 @@
-# Task 2 — Software Testing (ExpenseTracker v1.0.0)
+# Task 2: Software testing for ExpenseTracker v1.0.0
 
-## Structure
-- [`TEST_CASES.md`](./TEST_CASES.md) — 20 structured test cases covering positive, negative, boundary, REST API, auth/authz, and E2E UI flows.
-- [`app/`](./app/) — Self-contained reference `ExpenseTracker v1.0.0` (Express + Node `node:sqlite` + responsive HTML/JS UI).
-- [`tests/api/expense-tracker.api.test.js`](./tests/api/expense-tracker.api.test.js) — Automated Vitest + Supertest API & security tests (13 test specs covering TC-01..TC-16).
-- [`tests/e2e/expense-tracker.e2e.test.js`](./tests/e2e/expense-tracker.e2e.test.js) — Automated Playwright Headless Chrome E2E & XSS test (TC-17..TC-19).
-- [`TEST_EXECUTION_REPORT.md`](./TEST_EXECUTION_REPORT.md) — Actual recorded test run results.
-- [`BUG_REPORT.md`](./BUG_REPORT.md) — Documented defects and unavailable features with severity/priority.
+This folder holds the test specification, a runnable `ExpenseTracker v1.0.0` target application, automated API and browser tests, defect reports, and execution results.
 
-## Setup & Execution
+## Folder contents
+
+- [`TEST_CASES.md`](./TEST_CASES.md) lists 20 structured test cases covering positive, negative, boundary, REST API, authentication, authorization, and UI workflows.
+- [`app/`](./app/) contains the self-contained `ExpenseTracker v1.0.0` server (Express, `node:sqlite`, and an HTML/JS UI).
+- [`tests/api/expense-tracker.api.test.js`](./tests/api/expense-tracker.api.test.js) runs 13 automated Vitest and Supertest API specs covering `TC-01` through `TC-16`.
+- [`tests/e2e/expense-tracker.e2e.test.js`](./tests/e2e/expense-tracker.e2e.test.js) runs a headless Chrome Playwright E2E and XSS test covering `TC-17` through `TC-19`.
+- [`TEST_EXECUTION_REPORT.md`](./TEST_EXECUTION_REPORT.md) records the actual observed test pass/fail results.
+- [`BUG_REPORT.md`](./BUG_REPORT.md) documents open findings and unavailable `v1.0.0` features with severity and priority.
+
+## Setup and execution
 
 ```bash
 cd 02_Testing
 npm install
-npm test          # Runs all API + Playwright E2E tests
-npm run test:api  # Runs only REST API tests
-npm run test:e2e  # Runs only Playwright browser E2E tests
-npm start         # Launches ExpenseTracker v1.0.0 on http://localhost:4100
+npm test          # Runs all API and Playwright E2E tests
+npm run test:api  # Runs REST API tests only
+npm run test:e2e  # Runs Playwright browser E2E tests only
+npm start         # Starts ExpenseTracker v1.0.0 on http://localhost:4100
 ```
 
-> **Browser requirement for E2E:** Uses `playwright-core` with `channel: 'chrome'` by default (override via `PW_CHANNEL=msedge` if using Microsoft Edge).
+The E2E suite runs `playwright-core` with `channel: 'chrome'` by default; set `PW_CHANNEL=msedge` to run against Microsoft Edge.

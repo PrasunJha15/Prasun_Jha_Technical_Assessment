@@ -58,9 +58,9 @@ export function StatsStrip({ stats, loading, role }: StatsStripProps) {
                       {entry.completed}/{entry.total} done
                     </span>
                   </div>
-                  <div className="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                  <div className="mt-2 h-1.5 w-full rounded-sm bg-slate-200 overflow-hidden">
                     <div
-                      className="h-full bg-primary rounded-full transition-all duration-200"
+                      className="h-full bg-primary rounded-sm transition-all duration-200"
                       style={{ width: `${pct}%` }}
                     />
                   </div>

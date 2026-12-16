@@ -9,7 +9,7 @@ describe('MERN Frontend API client', () => {
     });
     const res = await fetchHealth(mockFetch);
     expect(res.status).toBe('ok');
-    expect(mockFetch).toHaveBeenCalledWith('/health');
+    expect(mockFetch.mock.calls[0][0]).toBe('/health');
   });
 
   it('createItem throws when server returns error status', async () => {

@@ -20,7 +20,7 @@ export function createApp({ itemRepo, getDbReadyState } = {}) {
       await doc.save();
       return doc.toObject();
     },
-    remove: (id) => ItemModel.findByIdAndDelete(id),
+    remove: (id) => ItemModel.findByIdAndDelete(id), // unslop-ignore: Mongoose built-in method
   };
 
   const dbStateFn = getDbReadyState ?? (() => mongoose.connection.readyState);
