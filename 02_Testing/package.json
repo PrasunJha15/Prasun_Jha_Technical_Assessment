@@ -1,0 +1,24 @@
+{
+  "name": "expense-tracker-testing-suite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Task 2 - Software Testing Strategy, Reference ExpenseTracker v1.0.0, and Automated API & E2E Test Suite",
+  "scripts": {
+    "start": "node app/server.js",
+    "test": "vitest run",
+    "test:api": "vitest run tests/api/expense-tracker.api.test.js",
+    "test:e2e": "vitest run tests/e2e/expense-tracker.e2e.test.js",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "supertest": "^7.0.0",
+    "vitest": "^2.1.8"
+  }
+}

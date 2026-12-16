@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+data/
+*.db
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.impeccable/
+.last_healthy_tag

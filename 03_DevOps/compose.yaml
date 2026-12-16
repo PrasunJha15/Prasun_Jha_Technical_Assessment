@@ -1,0 +1,59 @@
+services:
+  db:
+    image: mongo:7.0.15
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-appuser}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-change_me_local_only}
+      MONGO_INITDB_DATABASE: ${MONGO_DB_NAME:-mern_devops}
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  backend:
+    image: ${BACKEND_IMAGE:-mern-devops-backend}:${IMAGE_TAG:-latest}
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      APP_VERSION: ${IMAGE_TAG:-1.0.0}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-appuser}:${MONGO_ROOT_PASSWORD:-change_me_local_only}@db:27017/${MONGO_DB_NAME:-mern_devops}?authSource=admin
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-mern-devops-frontend}:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      target: runtime
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  mongo_data:

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ExpenseTracker v1.0.0</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; margin-bottom: 20px;
+    }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.95rem;
+    }
+    button {
+      padding: 9px 14px; border: none; border-radius: 6px; font-weight: 600;
+      cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tab-active { background: var(--primary); color: #fff; }
+    .error { color: var(--danger); font-size: 0.9rem; margin-top: 8px; min-height: 1.2em; }
+    .hidden { display: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
+    .actions { display: flex; gap: 6px; }
+    .summary { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>ExpenseTracker</h1>
+        <small style="color: var(--muted)">Version 1.0.0 — Personal Expense Ledger</small>
+      </div>
+      <div id="user-bar" class="hidden">
+        <span id="user-greeting" style="margin-right: 12px; font-weight: 600;"></span>
+        <button id="logout-btn" class="btn-secondary" type="button">Log Out</button>
+      </div>
+    </header>
+
+    <section id="auth-section" class="card">
+      <div class="tabs">
+        <button id="tab-login" type="button" class="tab-active">Log In</button>
+        <button id="tab-register" type="button" class="btn-secondary">Register</button>
+      </div>
+      <form id="auth-form">
+        <div class="grid">
+          <div id="name-field" class="hidden">
+            <label for="auth-name">Full Name</label>
+            <input id="auth-name" name="name" type="text" placeholder="Jane Doe" />
+          </div>
+          <div>
+            <label for="auth-email">Email</label>
+            <input id="auth-email" name="email" type="email" required placeholder="jane@example.com" />
+          </div>
+          <div>
+            <label for="auth-password">Password</label>
+            <input id="auth-password" name="password" type="password" required placeholder="Min 8 characters" />
+          </div>
+        </div>
+        <div style="margin-top: 14px;">
+          <button id="auth-submit" class="btn-primary" type="submit">Log In</button>
+        </div>
+        <div id="auth-error" class="error" role="alert"></div>
+      </form>
+    </section>
+
+    <main id="app-section" class="hidden">
+      <section class="card">
+        <h2 id="form-heading" style="margin-top: 0; font-size: 1.15rem;">Add Expense</h2>
+        <form id="expense-form">
+          <input type="hidden" id="expense-id" />
+          <div class="grid">
+            <div>
+              <label for="exp-title">Title</label>
+              <input id="exp-title" required maxlength="120" placeholder="Team Lunch" />
+            </div>
+            <div>
+              <label for="exp-amount">Amount ($)</label>
+              <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="24.50" />
+            </div>
+            <div>
+              <label for="exp-category">Category</label>
+              <select id="exp-category">
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Housing">Housing</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Health">Health</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label for="exp-date">Date</label>
+              <input id="exp-date" type="date" required />
+            </div>
+          </div>
+          <div style="margin-top: 12px;">
+            <label for="exp-notes">Notes (optional)</label>
+            <input id="exp-notes" maxlength="500" placeholder="Client meeting receipt" />
+          </div>
+          <div style="margin-top: 14px; display: flex; gap: 8px;">
+            <button id="expense-submit" class="btn-primary" type="submit">Save Expense</button>
+            <button id="cancel-edit" class="btn-secondary hidden" type="button">Cancel Edit</button>
+          </div>
+          <div id="expense-error" class="error" role="alert"></div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="grid" style="margin-bottom: 12px;">
+          <div>
+            <label for="filter-category">Filter Category</label>
+            <select id="filter-category">
+              <option value="">All Categories</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Housing">Housing</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Health">Health</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-search">Search</label>
+            <input id="filter-search" placeholder="Search title or notes..." />
+          </div>
+          <div>
+            <label for="filter-start">From Date</label>
+            <input id="filter-start" type="date" />
+          </div>
+          <div>
+            <label for="filter-end">To Date</label>
+            <input id="filter-end" type="date" />
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <button id="apply-filters" class="btn-primary" type="button">Apply Filters</button>
+          <button id="reset-filters" class="btn-secondary" type="button">Reset</button>
+        </div>
+
+        <div class="summary">
+          <span id="expense-count">0 expenses</span>
+          <span id="expense-total">Total: $0.00</span>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let mode = 'login';
+    let token = localStorage.getItem('et_token') || '';
+    let user = JSON.parse(localStorage.getItem('et_user') || 'null');
+
+    const authSection = document.getElementById('auth-section');
+    const appSection = document.getElementById('app-section');
+    const userBar = document.getElementById('user-bar');
+    const nameField = document.getElementById('name-field');
+    const authSubmit = document.getElementById('auth-submit');
+    const authError = document.getElementById('auth-error');
+
+    document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      authError.textContent = '';
+      if (mode === 'register') {
+        nameField.classList.remove('hidden');
+        document.getElementById('auth-name').required = true;
+        authSubmit.textContent = 'Create Account';
+        document.getElementById('tab-register').className = 'tab-active';
+        document.getElementById('tab-login').className = 'btn-secondary';
+      } else {
+        nameField.classList.add('hidden');
+        document.getElementById('auth-name').required = false;
+        authSubmit.textContent = 'Log In';
+        document.getElementById('tab-login').className = 'tab-active';
+        document.getElementById('tab-register').className = 'btn-secondary';
+      }
+    }
+
+    document.getElementById('tab-login').onclick = () => setMode('login');
+    document.getElementById('tab-register').onclick = () => setMode('register');
+
+    function renderSession() {
+      if (token && user) {
+        authSection.classList.add('hidden');
+        appSection.classList.remove('hidden');
+        userBar.classList.remove('hidden');
+        document.getElementById('user-greeting').textContent = `${user.name} (${user.email})`;
+        loadExpenses();
+      } else {
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        userBar.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('logout-btn').onclick = () => {
+      token = '';
+      user = null;
+      localStorage.removeItem('et_token');
+      localStorage.removeItem('et_user');
+      renderSession();
+    };
+
+    document.getElementById('auth-form').onsubmit = async (e) => {
+      e.preventDefault();
+      authError.textContent = '';
+      const payload = {
+        email: document.getElementById('auth-email').value,
+        password: document.getElementById('auth-password').value,
+      };
+      if (mode === 'register') payload.name = document.getElementById('auth-name').value;
+
+      const res = await fetch(`/api/auth/${mode}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        authError.textContent = data.error || 'Authentication failed';
+        return;
+      }
+      token = data.token;
+      user = data.user;
+      localStorage.setItem('et_token', token);
+      localStorage.setItem('et_user', JSON.stringify(user));
+      renderSession();
+    };
+
+    async function loadExpenses() {
+      const params = new URLSearchParams();
+      const cat = document.getElementById('filter-category').value;
+      const search = document.getElementById('filter-search').value.trim();
+      const start = document.getElementById('filter-start').value;
+      const end = document.getElementById('filter-end').value;
+      if (cat) params.set('category', cat);
+      if (search) params.set('search', search);
+      if (start) params.set('startDate', start);
+      if (end) params.set('endDate', end);
+
+      const res = await fetch(`/api/expenses?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        document.getElementById('logout-btn').click();
+        return;
+      }
+      const data = await res.json();
+      document.getElementById('expense-count').textContent = `${data.count} expense(s)`;
+      document.getElementById('expense-total').textContent = `Total: $${Number(data.total).toFixed(2)}`;
+
+      const tbody = document.getElementById('expense-tbody');
+      tbody.innerHTML = '';
+      for (const exp of data.expenses) {
+        const tr = document.createElement('tr');
+        tr.dataset.expenseId = exp.id;
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(exp.title)}</strong>${exp.notes ? `<div style="font-size:0.8rem;color:#64748b">${escapeHtml(exp.notes)}</div>` : ''}</td>
+          <td>${escapeHtml(exp.category)}</td>
+          <td>${escapeHtml(exp.date)}</td>
+          <td>$${Number(exp.amount).toFixed(2)}</td>
+          <td class="actions">
+            <button type="button" class="btn-secondary edit-btn">Edit</button>
+            <button type="button" class="btn-danger delete-btn">Delete</button>
+          </td>
+        `;
+        tr.querySelector('.edit-btn').onclick = () => startEdit(exp);
+        tr.querySelector('.delete-btn').onclick = () => deleteExpense(exp.id);
+        tbody.appendChild(tr);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+
+    function startEdit(exp) {
+      document.getElementById('expense-id').value = exp.id;
+      document.getElementById('exp-title').value = exp.title;
+      document.getElementById('exp-amount').value = exp.amount;
+      document.getElementById('exp-category').value = exp.category;
+      document.getElementById('exp-date').value = exp.date;
+      document.getElementById('exp-notes').value = exp.notes || '';
+      document.getElementById('form-heading').textContent = 'Edit Expense';
+      document.getElementById('expense-submit').textContent = 'Update Expense';
+      document.getElementById('cancel-edit').classList.remove('hidden');
+    }
+
+    function resetExpenseForm() {
+      document.getElementById('expense-id').value = '';
+      document.getElementById('expense-form').reset();
+      document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('form-heading').textContent = 'Add Expense';
+      document.getElementById('expense-submit').textContent = 'Save Expense';
+      document.getElementById('cancel-edit').classList.add('hidden');
+      document.getElementById('expense-error').textContent = '';
+    }
+
+    document.getElementById('cancel-edit').onclick = resetExpenseForm;
+
+    document.getElementById('expense-form').onsubmit = async (e) => {
+      e.preventDefault();
+      document.getElementById('expense-error').textContent = '';
+      const id = document.getElementById('expense-id').value;
+      const payload = {
+        title: document.getElementById('exp-title').value,
+        amount: Number(document.getElementById('exp-amount').value),
+        category: document.getElementById('exp-category').value,
+        date: document.getElementById('exp-date').value,
+        notes: document.getElementById('exp-notes').value,
+      };
+      const res = await fetch(id ? `/api/expenses/${id}` : '/api/expenses', {
+        method: id ? 'PUT' : 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('expense-error').textContent = data.error || 'Could not save expense';
+        return;
+      }
+      resetExpenseForm();
+      loadExpenses();
+    };
+
+    async function deleteExpense(id) {
+      const res = await fetch(`/api/expenses/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) loadExpenses();
+    }
+
+    document.getElementById('apply-filters').onclick = loadExpenses;
+    document.getElementById('reset-filters').onclick = () => {
+      document.getElementById('filter-category').value = '';
+      document.getElementById('filter-search').value = '';
+      document.getElementById('filter-start').value = '';
+      document.getElementById('filter-end').value = '';
+      loadExpenses();
+    };
+
+    renderSession();
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+services:
+  db:
+    ports:
+      - "27017:27017"
+
+  backend:
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: development
+      CORS_ORIGIN: http://localhost:5173,http://localhost:8080
